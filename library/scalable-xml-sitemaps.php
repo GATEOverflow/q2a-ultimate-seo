@@ -110,6 +110,18 @@ class useo_scalable_xml_sitemaps
             return;
         }
 
+        // Custom pages sitemap
+        // example: sitemap-pages.xml
+        if ((count($req) == 1) && ($req[0] == 'pages')) {
+            $this->httpHeaderContentTypeXml();
+            $this->sitemap_header();
+            $this->sitemap_output('gate-schedule', 0.8);
+            $this->sitemap_output('gate-schedule/exams', 0.8);
+            $this->sitemap_footer();
+
+            return;
+        }
+
         //User pages
         if (($req[0] == 'users') && !QA_FINAL_EXTERNAL_USERS && qa_opt('useo_sitemap_users_enable')) {
             // user's numbered sitemaps
@@ -422,6 +434,9 @@ class useo_scalable_xml_sitemaps
         if (qa_opt('useo_sitemap_categories_enable')) {
             $this->sitemap_index_output('sitemap-category.xml');
         }
+
+        // custom pages sitemap
+        $this->sitemap_index_output('sitemap-pages.xml');
     }
 
     function sitemap_header()
