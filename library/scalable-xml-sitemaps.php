@@ -31,6 +31,8 @@ class useo_scalable_xml_sitemaps
     {
         //@ini_set('display_errors', 0); // we don't want to show PHP errors inside XML
 
+        $globalfiltertagstring = implode("','", explode(",", (string)qa_opt('qa-filtertags-global')));
+
         if ($request == 'sitemap.xml') {
             $req = '';
         } else {
