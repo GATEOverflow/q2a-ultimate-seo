@@ -204,7 +204,7 @@ class qa_html_theme_layer extends qa_html_theme_base
                     $category_name = $this->content['q_view']['raw']['categoryname'];
                 }
 
-                if (empty($this->meta_title)) {
+                if (empty($this->meta_title) && isset($this->content['q_view'])) {
                     // title customization
                     $title_template = qa_opt('useo_title_qa_item');
                     if (!empty($title_template)) {
