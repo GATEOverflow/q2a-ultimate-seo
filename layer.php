@@ -10,10 +10,66 @@ class qa_html_theme_layer extends qa_html_theme_base
 
     private $plugin_tag_map = array();
 
+    /** Plain text of the viewed question, with its LaTeX math converted to Unicode. */
+    private function useo_question_text()
+    {
+        if (!isset($this->content['q_view']['raw']['content'])) {
+            return '';
+        }
+        require_once QA_INCLUDE_DIR . 'app/format.php';
+        $raw = $this->content['q_view']['raw'];
+        $text = qa_viewer_text($raw['content'], $raw['format']);
+        $converter = QA_PLUGIN_DIR . 'q2a-social-media-poster/SmpImageGenerator.php';
+        if (!class_exists('SmpImageGenerator') && file_exists($converter)) {
+            require_once $converter;
+        }
+        if (class_exists('SmpImageGenerator') && method_exists('SmpImageGenerator', 'mathToUnicode')) {
+            $text = SmpImageGenerator::mathToUnicode($text);
+        } else {
+            $text = preg_replace('/\$+|\\\\[()\[\]]/', '', $text);
+        }
+        return trim(preg_replace('/\s+/u', ' ', $text));
+    }
+
+    /** $text cut to at most $length characters at a word boundary, with an ellipsis if cut. */
+    private function useo_cut($text, $length)
+    {
+        if (mb_strlen($text) <= $length) {
+            return $text;
+        }
+        $cut = mb_substr($text, 0, $length - 1);
+        $space = mb_strrpos($cut, ' ');
+        if ($space !== false && $space > $length * 0.6) {
+            $cut = mb_substr($cut, 0, $space);
+        }
+        return preg_replace('/[\s,;:.\-–]+$/u', '', $cut) . '…';
+    }
+
+    /** Start of the question text for the title, or '' when the question's title already says it. */
+    private function useo_question_start($length = 90)
+    {
+        $text = $this->useo_question_text();
+        $loose = function ($value) {
+            return preg_replace('/[^\p{L}\p{N}]+/u', '', mb_strtolower($value));
+        };
+        $title = $loose($this->content['q_view']['raw']['title'] ?? '');
+        if ($text === '' || ($title !== '' && strpos($loose($text), $title) === 0)) {
+            return '';
+        }
+        return $this->useo_cut($text, $length);
+    }
+
     function doctype()
     {
         parent::doctype();
         require_once QA_INCLUDE_DIR . 'db/metas.php';
+        // Question descriptions: the start of the question, with readable math (Q2A shortens to "start ... end" and keeps raw LaTeX)
+        if ($this->template === 'question' && isset($this->content['q_view']['raw']['content']) && strlen($this->content['description'] ?? '')) {
+            $text = $this->useo_question_text();
+            if ($text !== '') {
+                $this->content['description'] = qa_html($this->useo_cut($text, 155));
+            }
+        }
         // Custom Meta(title,description,keywords)
         if ($this->template === 'question' && qa_opt('useo_meta_editor_enable') && isset($this->content['q_view'])) {
             $metas = json_decode(qa_db_postmeta_get($this->content['q_view']['raw']['postid'], 'useo-meta-info'), true);
@@ -208,8 +264,12 @@ class qa_html_theme_layer extends qa_html_theme_base
                     // title customization
                     $title_template = qa_opt('useo_title_qa_item');
                     if (!empty($title_template)) {
-                        $search = array('%site-title%', '%question-title%', '%category-name%');
-                        $replace = array(qa_opt('site_title'), qa_html(@$this->content['q_view']['raw']['title']), $category_name);
+                        $question_start = strpos($title_template, '%question-start%') !== false ? $this->useo_question_start() : '';
+                        if ($question_start === '') {
+                            $title_template = preg_replace('/\s*[-–—:|]?\s*%question-start%/u', '', $title_template);
+                        }
+                        $search = array('%site-title%', '%question-title%', '%category-name%', '%question-start%');
+                        $replace = array(qa_opt('site_title'), qa_html(@$this->content['q_view']['raw']['title']), $category_name, qa_html($question_start));
                         $title = str_replace($search, $replace, $title_template);
                     }
                 } else {

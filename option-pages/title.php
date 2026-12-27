@@ -24,7 +24,7 @@
 		</div>
 	</div>
   <div class="useo-option-extra-detail">
-	available title variables for this page: <strong>%site-title%</strong>, <strong>%question-title%</strong>, <strong>%category-name%</strong>
+	available title variables for this page: <strong>%site-title%</strong>, <strong>%question-title%</strong>, <strong>%category-name%</strong>, <strong>%question-start%</strong> (start of the question text with readable math; left out when the title already says it)
 	<div class="useo-option-recommended"> Recommended Title while using categories: <strong>%category-name%: %question-title%</strong></div>
   </div>
 </div>
