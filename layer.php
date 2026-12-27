@@ -19,12 +19,12 @@ class qa_html_theme_layer extends qa_html_theme_base
         require_once QA_INCLUDE_DIR . 'app/format.php';
         $raw = $this->content['q_view']['raw'];
         $text = qa_viewer_text($raw['content'], $raw['format']);
-        $converter = QA_PLUGIN_DIR . 'q2a-social-media-poster/SmpImageGenerator.php';
-        if (!class_exists('SmpImageGenerator') && file_exists($converter)) {
+        $converter = QA_PLUGIN_DIR . 'mathjax/qa-latex-unicode.php';
+        if (!function_exists('qa_latex_to_unicode') && file_exists($converter)) {
             require_once $converter;
         }
-        if (class_exists('SmpImageGenerator') && method_exists('SmpImageGenerator', 'mathToUnicode')) {
-            $text = SmpImageGenerator::mathToUnicode($text);
+        if (function_exists('qa_latex_to_unicode')) {
+            $text = qa_latex_to_unicode($text);
         } else {
             $text = preg_replace('/\$+|\\\\[()\[\]]/', '', $text);
         }
